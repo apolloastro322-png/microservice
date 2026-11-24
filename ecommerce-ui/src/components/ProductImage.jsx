@@ -21,9 +21,9 @@ export default function ProductImage({ product, className = "" }) {
       ) : (
         <span
           aria-hidden="true"
-          className="text-4xl font-semibold text-muted-foreground/50"
+          className="text-lg text-center font-semibold text-muted-foreground/50 leading-5"
         >
-          {initial}
+          Tidak ada gambar
         </span>
       )}
     </div>

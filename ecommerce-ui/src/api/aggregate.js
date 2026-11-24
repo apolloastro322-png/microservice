@@ -1,21 +1,12 @@
+import { request } from "./http";
 import { getCart } from "./cartApi";
 import { getOrder, getOrders } from "./orderApi";
-import { getProduct, getProducts } from "./productApi";
+import { getProduct } from "./productApi";
 import { getProductReviews } from "./reviewApi";
 
 export async function getProductsWithRating() {
-  const products = await getProducts();
-  return Promise.all(
-    products.map(async (product) => {
-      try {
-        const { summary } = await getProductReviews(product.id);
-        return { ...product, rating: summary };
-      } catch {
-        // review-service bermasalah: produk tetap ditampilkan, hanya rating-nya kosong.
-        return { ...product, rating: null };
-      }
-    }),
-  );
+  const response = await request(import.meta.env.VITE_PRODUCT_URL, "/catalog");
+  return response.data;
 }
 
 export async function getProductDetail(productId) {
@@ -89,4 +80,6 @@ export const getOrdersWithProducts = (userId, status) =>
   getOrders(userId, status).then(withProducts);
 
 export const getOrderWithProducts = (id) =>
-  getOrder(id).then((order) => withProducts([order])).then(([order]) => order);
+  getOrder(id)
+    .then((order) => withProducts([order]))
+    .then(([order]) => order);
