@@ -172,6 +172,7 @@ services:
     build: ./gateway
     ports:
       - "8080:8080"
+    env_file: ./gateway/.env
     environment:
       PRODUCT_URL: http://product-service:3000
       CART_URL: http://cart-service:3001

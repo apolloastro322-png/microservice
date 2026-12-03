@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getOrdersWithProducts } from "../api/aggregate";
 import { payOrder } from "../api/orderApi";
+import { useAuth } from "../auth/AuthContext";
 import AsyncView from "../components/AsyncView";
 import { BagIcon } from "../components/Icons";
 import OrderStatusBadge from "../components/OrderStatusBadge";
@@ -18,7 +19,9 @@ const FILTERS = [
   { value: "PAID", label: "Sudah dibayar" },
 ];
 
-export default function OrdersPage({ userId }) {
+export default function OrdersPage() {
+  const { user } = useAuth();
+  const userId = user.id; // halaman ini hanya bisa dibuka setelah login (lihat RequireAuth)
   const [status, setStatus] = useState("");
   const { loading, data, error, reload } = useAsync(
     () => getOrdersWithProducts(userId, status),
@@ -46,7 +49,7 @@ export default function OrdersPage({ userId }) {
         Pesanan
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Riwayat pesanan user {userId}
+        Riwayat pesanan {user.name}
       </p>
 
       <div

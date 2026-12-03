@@ -1,19 +1,19 @@
-import { CheckIcon, ShoppingCart } from "lucide-react";
+import { LogOutIcon, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getCart } from "../api/cartApi";
+import { useAuth } from "../auth/AuthContext";
 import { UserIcon } from "./Icons";
-
-const USERS = [1, 2, 3, 4, 5];
 
 const linkClass = ({ isActive }) =>
   cn(
@@ -31,11 +31,14 @@ const cartLinkClass = ({ isActive }) =>
       : "text-muted-foreground hover:bg-muted hover:text-foreground",
   );
 
-export default function Navbar({ userId, onUserChange }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const userId = user?.id;
   const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
+    if (!userId) return;
+
     let active = true;
     function loadCount() {
       getCart(userId)
@@ -56,10 +59,7 @@ export default function Navbar({ userId, onUserChange }) {
     };
   }, [userId]);
 
-  function chooseUser(id) {
-    onUserChange(id);
-    setMenuOpen(false);
-  }
+  const badgeCount = user ? cartCount : 0;
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
@@ -85,46 +85,50 @@ export default function Navbar({ userId, onUserChange }) {
           <NavLink to="/cart" className={cartLinkClass}>
             <span className="relative">
               <ShoppingCart className="h-5 w-5" />
-              {cartCount > 0 && (
+              {badgeCount > 0 && (
                 <span className="absolute -top-2 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-background">
-                  {cartCount}
+                  {badgeCount}
                   <span className="sr-only"> item</span>
                 </span>
               )}
             </span>
             Keranjang
           </NavLink>
-          <NavigationMenu
-            viewport={false}
-            value={menuOpen ? "user" : ""}
-            onValueChange={(value) => setMenuOpen(value === "user")}
-          >
-            <NavigationMenuList>
-              <NavigationMenuItem value="user">
-                <NavigationMenuTrigger className="gap-1.5">
+
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="gap-1.5 px-2">
                   <UserIcon className="h-4 w-4" />
-                  User {userId}
-                </NavigationMenuTrigger>
-                <NavigationMenuContent className="absolute top-full right-0 left-auto mt-1.5">
-                  {USERS.map((id) => (
-                    <NavigationMenuLink key={id} asChild>
-                      <button
-                        type="button"
-                        onClick={() => chooseUser(id)}
-                        className={cn(
-                          "w-full justify-between text-left",
-                          id === userId && "bg-muted",
-                        )}
-                      >
-                        <span>User {id}</span>
-                        {id === userId && <CheckIcon aria-hidden="true" />}
-                      </button>
-                    </NavigationMenuLink>
-                  ))}
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
+                  <span className="max-w-32 truncate">{user.name}</span>
+                  {user.role === "admin" && (
+                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                      admin
+                    </span>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {user.name}
+                  </span>
+                  <span className="block font-normal">
+                    {user.role === "admin" ? "Admin toko" : "Customer"}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={logout}>
+                  <LogOutIcon />
+                  Keluar
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <NavLink to="/login">Masuk</NavLink>
+            </Button>
+          )}
         </nav>
       </div>
     </header>

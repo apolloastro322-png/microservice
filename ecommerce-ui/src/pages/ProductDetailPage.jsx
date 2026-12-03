@@ -1,10 +1,20 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getProductDetail } from "../api/aggregate";
 import { addToCart } from "../api/cartApi";
+import { deleteProduct } from "../api/productApi";
+import { useAuth } from "../auth/AuthContext";
 import AsyncView from "../components/AsyncView";
 import ProductImage from "../components/ProductImage";
 import QuantityStepper from "../components/QuantityStepper";
@@ -15,8 +25,11 @@ import { ProductDetailSkeleton } from "../components/Skeletons";
 import { useAsync } from "../hooks/useAsync";
 import { describeError, formatRupiah } from "../utils/format";
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
   const { id } = useParams(); // nilai :id dari alamat /products/:id
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { loading, data, error, reload } = useAsync(
     () => getProductDetail(id),
     [id],
@@ -25,16 +38,39 @@ export default function ProductDetailPage({ userId }) {
   const [quantity, setQuantity] = useState(1);
   const [cartMessage, setCartMessage] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   async function handleAddToCart() {
+    // Belum login: arahkan ke halaman login, lalu kembali ke produk ini.
+    if (!user) {
+      navigate("/login", { state: { from: location.pathname } });
+      return;
+    }
+
     setAdding(true);
+    setCartMessage(null);
     try {
-      await addToCart(userId, Number(id), Math.max(1, quantity));
+      await addToCart(user.id, Number(id), Math.max(1, quantity));
       setCartMessage({ type: "success", text: "Produk masuk ke keranjang." });
     } catch (err) {
       setCartMessage({ type: "error", text: describeError(err) });
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteProduct(id);
+      navigate("/");
+    } catch (err) {
+      setDeleteError(err);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -148,6 +184,25 @@ export default function ProductDetailPage({ userId }) {
                         </AlertDescription>
                       </Alert>
                     )}
+
+                    {user?.role === "admin" && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                        <p className="text-xs text-muted-foreground">
+                          Hanya admin yang melihat tindakan ini.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteOpen(true);
+                          }}
+                        >
+                          Hapus produk
+                        </Button>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -164,7 +219,7 @@ export default function ProductDetailPage({ userId }) {
                       <ReviewItem
                         key={review.id}
                         review={review}
-                        userId={userId}
+                        userId={user?.id}
                         onChanged={reload}
                       />
                     ))}
@@ -183,15 +238,49 @@ export default function ProductDetailPage({ userId }) {
                 )}
               </div>
 
-              <ReviewForm
-                productId={Number(id)}
-                userId={userId}
-                onCreated={reload}
-              />
+              <ReviewForm productId={Number(id)} onCreated={reload} />
             </div>
           </>
         )}
       </AsyncView>
+
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => !deleting && setDeleteOpen(open)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus produk ini?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {data?.product.name ?? "Produk"} akan dihapus permanen. Tindakan
+              ini tidak bisa dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {deleteError && (
+            <Alert variant="destructive">
+              <AlertDescription>{describeError(deleteError)}</AlertDescription>
+            </Alert>
+          )}
+
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleting}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? "Menghapus..." : "Hapus"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

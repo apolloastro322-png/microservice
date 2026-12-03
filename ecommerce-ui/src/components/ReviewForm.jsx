@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDownIcon } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,9 +13,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createReview } from "../api/reviewApi";
+import { useAuth } from "../auth/AuthContext";
 import { describeError } from "../utils/format";
 
-export default function ReviewForm({ productId, userId, onCreated }) {
+export default function ReviewForm({ productId, onCreated }) {
+  const { user } = useAuth();
+  const location = useLocation();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -23,12 +27,14 @@ export default function ReviewForm({ productId, userId, onCreated }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!user) return;
+
     setSubmitting(true);
     setError(null);
     setMessage(null);
 
     try {
-      await createReview({ productId, userId, rating, comment });
+      await createReview({ productId, userId: user.id, rating, comment });
       setComment("");
       setMessage("Review terkirim. Terima kasih!");
       onCreated();
@@ -39,13 +45,30 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     }
   }
 
+  // Review hanya bisa ditulis oleh user yang sudah login.
+  if (!user) {
+    return (
+      <div className="grid gap-3 rounded-2xl border border-dashed border-border bg-card p-5 lg:sticky lg:top-24">
+        <h3 className="font-medium text-foreground">Tulis review</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Masuk dulu untuk memberi rating dan komentar pada produk ini.
+        </p>
+        <Button asChild className="mt-1 w-fit">
+          <Link to="/login" state={{ from: location.pathname }}>
+            Masuk untuk menulis review
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <form
       className="grid gap-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-24"
       onSubmit={handleSubmit}
     >
       <h3 className="font-medium text-foreground">
-        Tulis review sebagai user {userId}
+        Tulis review sebagai {user.name}
       </h3>
       <div className="grid gap-1.5">
         <Label htmlFor="review-rating" className="text-muted-foreground">
@@ -97,10 +120,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
         </Alert>
       )}
       {message && (
-        <Alert
-          role="status"
-          className="border-primary/30 bg-primary/10"
-        >
+        <Alert role="status" className="border-primary/30 bg-primary/10">
           <AlertDescription className="text-primary">
             {message}
           </AlertDescription>

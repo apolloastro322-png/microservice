@@ -62,6 +62,9 @@ def store():
 def update(review_id):
     try:
         data = validate_update_review(request.get_json(silent=True))
+        review = review_service.get_review(review_id)
+        if not _can_manage(review):
+            return _forbidden_response("mengubah")
         review = review_service.update_review(review_id, data)
         return jsonify({"message": "Review berhasil diperbarui", "data": review})
     except ValidationError as error:
@@ -75,12 +78,28 @@ def update(review_id):
 # DELETE /reviews/<review_id>
 def destroy(review_id):
     try:
+        review = review_service.get_review(review_id)
+        if not _can_manage(review):
+            return _forbidden_response("menghapus")
         review_service.delete_review(review_id)
         return jsonify({"message": "Review berhasil dihapus"})
     except ReviewNotFoundError as error:
         return jsonify({"message": str(error)}), 404
     except Exception as error:
         return _error_response(error, "menghapus review")
+
+
+# Gateway mengirim identitas yang sudah diverifikasi lewat header. Admin boleh
+# mengelola semua review; user biasa hanya review miliknya sendiri.
+def _can_manage(review):
+    if request.headers.get("X-User-Role") == "admin":
+        return True
+    actor_id = request.headers.get("X-User-Id", "")
+    return actor_id.isdigit() and review["user_id"] == int(actor_id)
+
+
+def _forbidden_response(action):
+    return jsonify({"message": f"Kamu tidak boleh {action} review milik user lain"}), 403
 
 
 # 422: data dari client tidak valid, sertakan detail kesalahan per field.

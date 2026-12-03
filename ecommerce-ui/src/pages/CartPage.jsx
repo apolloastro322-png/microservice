@@ -21,6 +21,7 @@ import {
   updateCartItem,
 } from "../api/cartApi";
 import { checkout } from "../api/orderApi";
+import { useAuth } from "../auth/AuthContext";
 import AsyncView from "../components/AsyncView";
 import { BagIcon } from "../components/Icons";
 import ProductImage from "../components/ProductImage";
@@ -29,7 +30,9 @@ import { CartSkeleton } from "../components/Skeletons";
 import { useAsync } from "../hooks/useAsync";
 import { describeError, formatRupiah } from "../utils/format";
 
-export default function CartPage({ userId }) {
+export default function CartPage() {
+  const { user } = useAuth();
+  const userId = user.id; // halaman ini hanya bisa dibuka setelah login (lihat RequireAuth)
   const navigate = useNavigate();
   const { loading, data, error, reload } = useAsync(
     () => getCartDetail(userId),
@@ -98,7 +101,7 @@ export default function CartPage({ userId }) {
         Keranjang
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Belanja sebagai user {userId}
+        Belanja sebagai {user.name}
       </p>
       {actionError && (
         <Alert variant="destructive" className="mt-3">
