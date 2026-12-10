@@ -8,6 +8,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\CartItemNotFoundException;
 use App\Exceptions\ProductNotFoundException;
+use App\Exceptions\ProductServiceUnavailable;
 use App\Http\Requests\AddCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Services\CartService;
@@ -18,9 +19,7 @@ use Throwable;
 class CartController extends Controller
 {
     // CartService disuntikkan otomatis oleh Laravel (dependency injection).
-    public function __construct(private CartService $cartService)
-    {
-    }
+    public function __construct(private CartService $cartService) {}
 
     // GET /carts/{userId}
     public function show(int $userId): JsonResponse
@@ -47,8 +46,12 @@ class CartController extends Controller
                 'message' => 'Item berhasil ditambahkan ke keranjang',
                 'data' => $item,
             ], $item->wasRecentlyCreated ? 201 : 200);
-        } catch (ProductNotFoundException $e) {
-            return response()->json(['message' => $e->getMessage()], 404);
+        } catch (ProductNotFoundException) {
+            return response()->json(['message' => 'Produk tidak ditemukan'], 404);
+        } catch (ProductServiceUnavailable $exception) {
+            Log::error($exception->getMessage());
+
+            return response()->json(['message' => 'product-service sedang bermasalah'], 503);
         } catch (Throwable $e) {
             return $this->errorResponse($e, 'menambahkan item');
         }

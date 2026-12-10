@@ -181,8 +181,13 @@ function breakerByName(circuits, pattern) {
 // ---- lifecycle ----------------------------------------------------------
 
 before(async () => {
-  spawnChild(["tools/stubs.js", "--product-port", String(PRODUCT_STUB_PORT), "--review-port", String(REVIEW_STUB_PORT)], {
+  spawnChild(["tools/stubs.js"], {
     cwd: gatewayDir,
+    env: {
+      ...process.env,
+      PRODUCT_PORT: String(PRODUCT_STUB_PORT),
+      REVIEW_PORT: String(REVIEW_STUB_PORT),
+    },
   });
   spawnChild(["tools/chaos.js", "--target", `http://localhost:${PRODUCT_STUB_PORT}`, "--port", String(PRODUCT_CHAOS_PORT)], {
     cwd: gatewayDir,
@@ -226,10 +231,10 @@ describe("skenario /catalog", () => {
 
     const [p1, p2, p3] = res.body.data;
     assert.equal(p1.id, 1);
-    assert.equal(p1.name, "Keyboard Mekanikal");
-    assert.equal(p1.price, "500000.00");
-    assert.deepEqual(p1.rating, { average_rating: 4.5, total_reviews: 12 });
-    assert.deepEqual(p2.rating, { average_rating: 4.0, total_reviews: 7 });
+    assert.equal(p1.name, "Kopi Arabika 250g");
+    assert.equal(p1.price, "45000.00");
+    assert.deepEqual(p1.rating, { average_rating: 4.5, total_reviews: 2 });
+    assert.deepEqual(p2.rating, { average_rating: 5, total_reviews: 1 });
     assert.deepEqual(p3.rating, { average_rating: 0, total_reviews: 0 });
 
     assert.equal(res.body.meta.stale, false);

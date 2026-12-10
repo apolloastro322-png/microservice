@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 
 const defaults = {
   mode: "ok",
-  delayMs: 0,
+  delayMs: 2000,
   status: 503,
   retryAfter: null,
   rate: 0.5,
@@ -44,7 +44,7 @@ export function createChaos({ target, port }) {
     if (req.method === "POST") {
       try {
         const next = JSON.parse((await readBody(req)).toString() || "{}");
-        state = { ...state, ...next };
+        state = { ...defaults, ...next };
       } catch {
         return sendJson(res, 400, { message: "Body POST /chaos harus JSON valid" });
       }
@@ -129,7 +129,7 @@ export function createChaos({ target, port }) {
         server.close(() => resolve());
       }),
     set: (next) => {
-      state = { ...state, ...next };
+      state = { ...defaults, ...next };
       hits = 0;
       failed = 0;
     },
@@ -147,8 +147,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const index = process.argv.indexOf(`--${name}`);
     return index === -1 ? fallback : process.argv[index + 1];
   };
-  const target = arg("target", process.env.CHAOS_TARGET ?? "http://localhost:3000");
-  const port = Number(arg("port", process.env.CHAOS_PORT ?? 3100));
+  const target = arg("target", "http://localhost:3002");
+  const port = Number(arg("port", 3102));
   await createChaos({ target, port }).start();
   console.log(`Chaos di http://localhost:${port}, meneruskan ke ${target}`);
 }

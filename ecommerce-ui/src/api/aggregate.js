@@ -7,14 +7,13 @@ import { getProductReviews } from "./reviewApi";
 // Katalog diambil dari gateway, bukan langsung dari product-service.
 // meta.stale menandai daftar produk dari cache terakhir saat upstream
 // bermasalah, sedangkan meta.degraded mencantumkan bagian yang tidak
-// tersedia (mis. rating). Default meta menjaga kompatibilitas bila
-// gateway lama tidak mengirimnya.
+// tersedia (mis. rating).
 export async function getProductsWithRating() {
   const { data, meta } = await request(
     import.meta.env.VITE_PRODUCT_URL,
     "/catalog",
   );
-  return { products: data, meta: meta ?? { stale: false, degraded: [] } };
+  return { products: data, meta };
 }
 
 export async function getProductDetail(productId) {

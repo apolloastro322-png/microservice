@@ -79,7 +79,6 @@ app.use((error, req, res, next) => {
       .json({ message: "Body request harus berupa JSON yang valid" });
   }
   if (sendFailure(res, error)) return console.error(error);
-  console.error(error);
   res.status(500).json({ message: "Terjadi kesalahan di gateway" });
 });
 

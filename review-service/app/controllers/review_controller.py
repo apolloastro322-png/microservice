@@ -5,10 +5,10 @@ import traceback
 
 from flask import current_app, jsonify, request
 
+from app.clients.product_client import ProductServiceUnavailable
 from app.exceptions import (
     DuplicateReviewError,
     ProductNotFoundError,
-    ProductServiceUnavailableError,
     ReviewNotFoundError,
     ValidationError,
 )
@@ -50,7 +50,7 @@ def store():
         return jsonify(
             {"message": "Data yang dikirim tidak valid", "errors": {"product_id": [str(error)]}},
         ), 422
-    except ProductServiceUnavailableError as error:
+    except ProductServiceUnavailable as error:
         return _unavailable_response(error)
     except DuplicateReviewError as error:
         return jsonify({"message": str(error)}), 409
