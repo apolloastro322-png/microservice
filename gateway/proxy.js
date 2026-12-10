@@ -18,6 +18,13 @@ export function serviceProxy({ path, service, forwardIdentity }) {
     else breaker.recordFailure();
   }
 
+  function clearDeadline(req) {
+    if (req.proxyDeadlineTimer) {
+      clearTimeout(req.proxyDeadlineTimer);
+      req.proxyDeadlineTimer = null;
+    }
+  }
+
   // Pintu masuk: kalau circuit sedang terbuka, tolak sebelum menyentuh service.
   function guard(req, res, next) {
     if (!breaker.tryAcquire()) {
@@ -28,6 +35,7 @@ export function serviceProxy({ path, service, forwardIdentity }) {
     }
     // Client memutus koneksi sebelum ada hasil: kembalikan jatah percobaan.
     res.on("close", () => {
+      clearDeadline(req);
       if (!req.circuitSettled) breaker.release();
     });
     next();
@@ -39,12 +47,39 @@ export function serviceProxy({ path, service, forwardIdentity }) {
     pathFilter: path,
     proxyTimeout: config.proxyTimeoutMs, // batas diam menunggu jawaban dari service
     on: {
-      proxyReq: forwardIdentity,
+      proxyReq: (proxyReq, req, res) => {
+        forwardIdentity(proxyReq, req);
+
+        // proxyTimeout adalah batas diam SETELAH socket tersambung, jadi ia
+        // tidak menjangkau fase DNS/connect sebelum socket ada (misalnya
+        // container service berhenti dan DNS Docker lama menjawab). Pasang
+        // deadline keseluruhan untuk fase sebelum respons pertama: kalau
+        // lewat, hancurkan request dengan ECONNRESET agar handler error di
+        // bawah menghitungnya sebagai timeout (504), bukan menggantung
+        // sampai timeout browser/client yang lebih dulu habis.
+        clearDeadline(req);
+        req.proxyDeadlineTimer = setTimeout(() => {
+          req.proxyDeadlineTimer = null;
+          if (proxyReq.destroyed || res.headersSent) return;
+          const error = new Error(
+            `${name} tidak menjawab dalam ${config.proxyTimeoutMs}ms`,
+          );
+          error.code = "ECONNRESET";
+          proxyReq.destroy(error);
+        }, config.proxyTimeoutMs);
+        req.proxyDeadlineTimer.unref?.();
+      },
 
       // Service menjawab. Status 5xx dihitung gagal, selain itu dianggap sehat.
-      proxyRes: (proxyRes, req) => settle(req, proxyRes.statusCode < 500),
+      // Respons sudah mulai mengalir: deadline pra-respons tidak berlaku lagi,
+      // selanjutnya batas diam proxyTimeout yang mengatur.
+      proxyRes: (proxyRes, req) => {
+        clearDeadline(req);
+        settle(req, proxyRes.statusCode < 500);
+      },
 
       error: (error, req, res) => {
+        clearDeadline(req);
         // Saat timeout, http-proxy memutus koneksi sehingga errornya ECONNRESET.
         // Bedakan dari reset sungguhan lewat lamanya menunggu.
         const waited = Date.now() - req.startedAt;
