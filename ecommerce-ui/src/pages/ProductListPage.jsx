@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getProductsWithRating } from "../api/aggregate";
 import AsyncView from "../components/AsyncView";
 import ProductCard from "../components/ProductCard";
@@ -35,7 +36,9 @@ export default function ProductListPage() {
           Semua produk
         </h2>
         {data && (
-          <p className="text-sm text-muted-foreground">{data.length} produk tersedia</p>
+          <p className="text-sm text-muted-foreground">
+            {data.products.length} produk tersedia
+          </p>
         )}
       </div>
       <AsyncView
@@ -45,11 +48,21 @@ export default function ProductListPage() {
         skeleton={<ProductListSkeleton />}
       >
         {data && (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            {data.meta.stale && (
+              <Alert className="mt-5 mb-5">
+                <AlertDescription>
+                  Daftar produk ditampilkan dari data terakhir yang
+                  tersimpan. Stok dan harga mungkin belum yang terbaru.
+                </AlertDescription>
+              </Alert>
+            )}
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {data.products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </>
         )}
       </AsyncView>
     </section>

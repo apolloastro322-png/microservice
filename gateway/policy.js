@@ -12,6 +12,8 @@ const rules = [
   { methods: READ, path: /^\/products(\/\d+)?$/, access: "public" },
   { methods: READ, path: /^\/reviews\/product\/\d+$/, access: "public" },
   { methods: READ, path: /^\/reviews\/[0-9a-f]{24}$/, access: "public" },
+  // Keadaan circuit breaker khusus admin
+  { methods: READ, path: /^\/health\/circuits$/, access: "admin" },
   // Pemilik review boleh mengubah atau menghapus review miliknya.
   // Kepemilikan diperiksa review-service lewat header X-User-Id dari gateway.
   {
